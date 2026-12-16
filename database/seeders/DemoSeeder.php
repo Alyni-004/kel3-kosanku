@@ -14,10 +14,10 @@ class DemoSeeder extends Seeder
     {
         $kamar = [
             // kode, lantai, kapasitas, tarif, fasilitas
-            ['A1', 1, 3, 600000, 'Kasur, lemari, kipas angin, kamar mandi dalam'],
-            ['A2', 1, 3, 600000, 'Kasur, lemari, kipas angin'],
-            ['B1', 2, 3, 700000, 'Kasur, lemari, AC, kamar mandi dalam'],
-            ['B2', 2, 2, 700000, 'Kasur, lemari, AC'],
+            ['A1', 1, 3, 300000, 'Kasur, kipas angin, kamar mandi dalam'],
+            ['A2', 1, 3, 300000, 'Kasur, kipas angin, kamar mandi dalam'],
+            ['B1', 2, 3, 300000, 'Kasur, kamar mandi dalam'],
+            ['B2', 2, 2, 300000, 'Kasur, kamar mandi dalam'],
         ];
  
         foreach ($kamar as [$kode, $lantai, $kapasitas, $tarif, $fasilitas]) {
@@ -32,9 +32,9 @@ class DemoSeeder extends Seeder
  
         $penghuni = [
             // kode, nik (16 digit), nama, email, kode kamar
-            ['PH-0001', '1305010101010001', 'Budi Santoso', 'penghuni1@kosanku.test', 'A1'],
-            ['PH-0002', '1305010101010002', 'Siti Rahma', 'penghuni2@kosanku.test', 'A1'],
-            ['PH-0003', '1305010101010003', 'Dewi Lestari', 'penghuni3@kosanku.test', 'B1'],
+            ['PH-0001', '1305010101010001', 'Aini', 'aini@gmail.com', 'A1'],
+            ['PH-0002', '1305010101010002', 'Siti Rahma', 'sitirahma@gmail.com', 'A1'],
+            ['PH-0003', '1305010101010003', 'Dewi Lestari', 'dewilestari@gmail.com', 'B1'],
         ];
  
         foreach ($penghuni as [$kode, $nik, $nama, $email, $kodeKamar]) {
