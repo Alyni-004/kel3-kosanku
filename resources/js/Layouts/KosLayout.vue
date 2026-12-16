@@ -1,28 +1,28 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
- 
+
 const props = defineProps({
     judul: { type: String, default: '' },
     collapsible: { type: Boolean, default: true },
     closable: { type: Boolean, default: true },
 });
- 
+
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const flash = computed(() => page.props.flash ?? {});
 const isAdmin = computed(() => user.value.role === 'admin');
- 
+
 const url = computed(() => page.url);
 const dalam = (awalan) => url.value.startsWith(awalan);
- 
+
 const lunasAktif = computed(() => dalam('/bills/lunas'));
 const tagihanAktif = computed(() => dalam('/bills') && !lunasAktif.value);
- 
+
 const isOpen = ref(true);
 const isVisible = ref(true);
 const sidebarBuka = ref(true);
- 
+
 watch(
     () => page.url,
     () => {
@@ -30,22 +30,22 @@ watch(
         isVisible.value = true;
     }
 );
- 
+
 function bukaPanel() {
     isVisible.value = true;
     isOpen.value = true;
 }
- 
+
 const menu = computed(() => {
     const m = [{ label: 'Dashboard', href: route('dashboard'), aktif: dalam('/dashboard') }];
- 
+
     if (isAdmin.value) {
         m.push({ label: 'Data Kamar', href: route('rooms.index'), aktif: dalam('/rooms') });
         m.push({ label: 'Data Penghuni', href: route('tenants.index'), aktif: dalam('/tenants') });
     }
- 
+
     m.push({ label: 'Data Tagihan', href: route('bills.index'), aktif: tagihanAktif.value });
- 
+
     if (isAdmin.value) {
         m.push({
             label: 'Pembayaran Lunas',
@@ -53,22 +53,23 @@ const menu = computed(() => {
             aktif: lunasAktif.value,
         });
     }
- 
+
     m.push({ label: 'Keluhan', href: route('complaints.index'), aktif: dalam('/complaints') });
- 
+
     if (isAdmin.value) {
         m.push({ label: 'Pengguna Sistem', href: route('users.index'), aktif: dalam('/users') });
     }
- 
+
     m.push({ label: 'Profil', href: route('profile.edit'), aktif: dalam('/profile') });
- 
+    m.push({ label: 'Tentang', href: route('about'), aktif: dalam('/tentang') });
+
     return m;
 });
 </script>
- 
+
 <template>
     <Head :title="judul" />
- 
+
     <div class="min-h-screen bg-gray-100 md:flex">
         <aside
             class="overflow-hidden bg-teal-800 text-teal-50 transition-[width,opacity] duration-300 ease-in-out md:min-h-screen md:flex-shrink-0"
@@ -79,7 +80,7 @@ const menu = computed(() => {
                 <div class="px-4 pb-3 text-xs text-teal-200">
                     {{ user.name }} ({{ isAdmin ? 'Admin' : 'Penghuni' }})
                 </div>
- 
+
                 <nav class="flex flex-wrap gap-1 px-2 pb-3 md:flex-col">
                     <Link
                         v-for="item in menu"
@@ -90,7 +91,7 @@ const menu = computed(() => {
                     >
                         {{ item.label }}
                     </Link>
- 
+
                     <Link
                         :href="route('logout')"
                         method="post"
@@ -102,7 +103,7 @@ const menu = computed(() => {
                 </nav>
             </div>
         </aside>
- 
+
         <main class="min-w-0 flex-1 p-4 md:p-6">
             <div v-if="flash.success" class="mb-4 rounded border border-green-300 bg-green-50 px-4 py-2 text-sm text-green-800">
                 {{ flash.success }}
@@ -110,7 +111,7 @@ const menu = computed(() => {
             <div v-if="flash.error" class="mb-4 rounded border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
                 {{ flash.error }}
             </div>
- 
+
             <div class="mb-4 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <button
@@ -132,14 +133,14 @@ const menu = computed(() => {
                     + Tampilkan Panel
                 </button>
             </div>
- 
+
             <div
                 v-if="isVisible"
                 class="rounded border border-gray-200 border-t-[3px] border-t-sky-600 bg-white shadow-sm"
             >
                 <div class="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
                     <span class="text-sm font-medium text-gray-600">{{ judul || 'Panel' }}</span>
- 
+
                     <div class="flex items-center gap-1 text-gray-500">
                         <button
                             v-if="collapsible"
@@ -161,7 +162,7 @@ const menu = computed(() => {
                         </button>
                     </div>
                 </div>
- 
+
                 <div v-show="isOpen" class="p-4">
                     <slot />
                 </div>
