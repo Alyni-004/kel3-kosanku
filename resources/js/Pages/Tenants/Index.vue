@@ -4,24 +4,26 @@ import { Link, router } from '@inertiajs/vue3';
 import KosLayout from '@/Layouts/KosLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { tanggal } from '@/format';
- 
+
 const props = defineProps({
     tenants: Object,
     rooms: Array,
     filters: { type: Object, default: () => ({ q: '' }) },
 });
- 
+
 const q = ref(props.filters?.q ?? '');
+const kamar = ref(props.filters?.room_id ? Number(props.filters.room_id) : '');
+const status = ref(props.filters?.status ?? '');
 const mencari = ref(false);
 let timer = null;
- 
-watch(q, (nilai) => {
+
+watch([q, kamar, status], () => {
     clearTimeout(timer);
     mencari.value = true;
     timer = setTimeout(() => {
         router.get(
             route('tenants.index'),
-            { q: nilai.trim() || undefined },
+            { q: q.value.trim() || undefined, room_id: kamar.value || undefined, status: status.value || undefined },
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -33,15 +35,15 @@ watch(q, (nilai) => {
         );
     }, 350);
 });
- 
+
 const tujuan = reactive({}); // id penghuni => id kamar tujuan
- 
+
 const kamarTersedia = (t) => props.rooms.filter((r) => r.sisa_slot > 0 && r.id !== t.room_id);
- 
+
 function nomorBaris(idx) {
     return (props.tenants.from ?? 1) + idx;
 }
- 
+
 function pindah(t) {
     if (!tujuan[t.id]) return;
     router.patch(
@@ -50,20 +52,29 @@ function pindah(t) {
         { preserveScroll: true, onSuccess: () => delete tujuan[t.id] }
     );
 }
- 
+
 function checkout(t) {
     if (confirm('Check-out ' + t.nama + '? Slot kamar akan dikosongkan.')) {
         router.patch(route('tenants.checkout', t.id), {}, { preserveScroll: true });
     }
 }
- 
+
+function checkin(t) {
+    if (!tujuan[t.id]) return;
+    router.patch(
+        route('tenants.checkin', t.id),
+        { room_id: tujuan[t.id] },
+        { preserveScroll: true, onSuccess: () => delete tujuan[t.id] }
+    );
+}
+
 function hapus(t) {
-    if (confirm('Hapus permanen data ' + t.nama + ' beserta akun login dan riwayatnya?')) {
+    if (confirm('Hapus permanen data ' + t.nama + ' beserta akun login dan tagihannya? Log riwayat tetap tersimpan.')) {
         router.delete(route('tenants.destroy', t.id), { preserveScroll: true });
     }
 }
 </script>
- 
+
 <template>
     <KosLayout judul="Data Penghuni">
         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -74,11 +85,20 @@ function hapus(t) {
                     class="k-input max-w-xs"
                     placeholder="Cari kode, nama, NIK, HP, atau kamar..."
                 />
+                <select v-model="kamar" class="k-input w-40">
+                    <option value="">Semua kamar</option>
+                    <option v-for="r in rooms" :key="r.id" :value="r.id">{{ r.kode_kamar }}</option>
+                </select>
+                <select v-model="status" class="k-input w-36">
+                    <option value="">Semua status</option>
+                    <option value="aktif">Aktif</option>
+                    <option value="keluar">Keluar</option>
+                </select>
                 <span v-if="mencari" class="text-xs text-teal-700">Mencari...</span>
             </div>
             <Link :href="route('tenants.create')" class="k-btn">+ Tambah Penghuni</Link>
         </div>
- 
+
         <div class="k-card overflow-x-auto p-0">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
@@ -121,7 +141,7 @@ function hapus(t) {
                         <td class="k-td">
                             <div class="flex flex-wrap items-center gap-1">
                                 <Link :href="route('tenants.edit', t.id)" class="k-btn-light k-btn-sm">Edit</Link>
- 
+
                                 <template v-if="t.status_aktif === 'aktif'">
                                     <select v-model="tujuan[t.id]" class="rounded border-gray-300 py-1 text-xs">
                                         <option :value="undefined">Pindah ke...</option>
@@ -132,7 +152,17 @@ function hapus(t) {
                                     <button class="k-btn k-btn-sm" :disabled="!tujuan[t.id]" @click="pindah(t)">Pindah</button>
                                     <button class="k-btn-danger k-btn-sm" @click="checkout(t)">Check-out</button>
                                 </template>
-                                <button v-else class="k-btn-danger k-btn-sm" @click="hapus(t)">Hapus</button>
+                                <template v-else>
+                                    <select v-model="tujuan[t.id]" class="rounded border-gray-300 py-1 text-xs">
+                                        <option :value="undefined">Pilih kamar...</option>
+                                        <option v-for="r in rooms.filter((r) => r.sisa_slot > 0)" :key="r.id" :value="r.id">
+                                            {{ r.kode_kamar }} (sisa {{ r.sisa_slot }})
+                                        </option>
+                                    </select>
+                                    <button class="k-btn k-btn-sm" :disabled="!tujuan[t.id]" @click="checkin(t)">Check-in</button>
+                                    <button class="k-btn-danger k-btn-sm" @click="hapus(t)">Hapus</button>
+                                </template>
+                                <Link :href="route('activities.index', { tenant_id: t.id })" class="k-btn-light k-btn-sm">Riwayat</Link>
                             </div>
                         </td>
                     </tr>
@@ -144,7 +174,7 @@ function hapus(t) {
                 </tbody>
             </table>
         </div>
- 
+
         <Pagination :links="tenants.links" />
     </KosLayout>
 </template>

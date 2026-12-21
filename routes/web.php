@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\BillController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\DashboardController;
@@ -14,6 +15,13 @@ Route::get('/', fn () => redirect()->route('dashboard'));
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Riwayat: admin semua, penghuni miliknya (dibatasi di controller)
+    Route::get('/riwayat', [ActivityController::class, 'index'])->name('activities.index');
+
+    // Foto profil penghuni
+    Route::post('/profile/foto', [ProfileController::class, 'updateFoto'])
+        ->middleware('role:penghuni')->name('profile.foto');
+
     // Halaman Tentang (admin dan penghuni)
     Route::inertia('/tentang', 'About')->name('about');
 
@@ -26,9 +34,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('rooms/search', [RoomController::class, 'search'])->name('rooms.search');
         Route::get('rooms/cek-kode', [RoomController::class, 'cekKode'])->name('rooms.cek-kode');
-        Route::resource('rooms', RoomController::class)->except('show');
+        Route::resource('rooms', RoomController::class); // show = detail kamar
 
         Route::get('tenants/cek-nik', [TenantController::class, 'cekNik'])->name('tenants.cek-nik');
+        Route::patch('tenants/{tenant}/checkin', [TenantController::class, 'checkin'])->name('tenants.checkin');
         Route::patch('tenants/{tenant}/checkout', [TenantController::class, 'checkout'])->name('tenants.checkout');
         Route::patch('tenants/{tenant}/pindah', [TenantController::class, 'pindah'])->name('tenants.pindah');
         Route::resource('tenants', TenantController::class)->except('show');
@@ -63,4 +72,3 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 });
 
-require __DIR__ . '/auth.php';

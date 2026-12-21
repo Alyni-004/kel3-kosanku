@@ -56,6 +56,7 @@ const menu = computed(() => {
 
     m.push({ label: 'Keluhan', href: route('complaints.index'), aktif: dalam('/complaints') });
 
+    m.push({ label: isAdmin.value ? 'Riwayat' : 'Riwayat Saya', href: route('activities.index'), aktif: dalam('/riwayat') });
     if (isAdmin.value) {
         m.push({ label: 'Pengguna Sistem', href: route('users.index'), aktif: dalam('/users') });
     }
@@ -76,7 +77,9 @@ const menu = computed(() => {
             :class="sidebarBuka ? 'w-full opacity-100 md:w-60' : 'w-0 opacity-0 md:w-0'"
         >
             <div class="w-60 max-w-full">
-                <div class="px-4 pt-4 text-lg font-bold">KosanKu</div>
+                <div class="px-4 pt-4">
+                    <img src="/images/KosanKu-logo-latar-gelap.png" alt="KosanKu" class="h-auto w-40" />
+                </div>
                 <div class="px-4 pb-3 text-xs text-teal-200">
                     {{ user.name }} ({{ isAdmin ? 'Admin' : 'Penghuni' }})
                 </div>
