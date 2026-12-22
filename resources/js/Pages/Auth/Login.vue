@@ -36,10 +36,7 @@ const submit = () => {
             <!-- Panel Kiri: Branding KosanKu -->
             <div class="flex flex-col justify-between bg-teal-800 p-8 text-white md:col-span-2">
                 <div>
-                    <div class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-lg font-bold tracking-wide">
-                        KK
-                    </div>
-                    <h1 class="mt-6 text-2xl font-bold tracking-tight">KosanKu</h1>
+                    <img src="/images/KosanKu-logo-latar-gelap.png" alt="KosanKu" class="h-auto w-48" />
                     <p class="mt-2 text-sm leading-relaxed text-teal-100">
                         Sistem informasi manajemen kamar, penghuni, tagihan bulanan, dan verifikasi pembayaran kos.
                     </p>

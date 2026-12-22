@@ -5,31 +5,42 @@ import axios from 'axios';
 import KosLayout from '@/Layouts/KosLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { rupiah } from '@/format';
- 
-const props = defineProps({ rooms: Object });
- 
+
+const props = defineProps({ rooms: Object, filters: Object });
+const lantai = ref(props.filters?.lantai ?? '');
+const status = ref(props.filters?.status ?? '');
+
 const q = ref('');
 const hasil = ref(null); // null = tampilkan data paginasi
 const memuat = ref(false);
 let timer = null;
 let controller = null;
- 
+
+watch([lantai, status], () => {
+    q.value = '';
+    router.get(
+        route('rooms.index'),
+        { lantai: lantai.value || undefined, status: status.value || undefined },
+        { preserveState: true, replace: true }
+    );
+});
+
 watch(q, (nilai) => {
     clearTimeout(timer);
     if (controller) controller.abort(); // batalkan permintaan yang masih berjalan
- 
+
     if (!nilai.trim()) {
         hasil.value = null;
         memuat.value = false;
         return;
     }
- 
+
     memuat.value = true;
     timer = setTimeout(async () => {
         controller = new AbortController();
         try {
             const { data } = await axios.get(route('rooms.search'), {
-                params: { q: nilai },
+                params: { q: nilai, lantai: lantai.value, status: status.value },
                 signal: controller.signal,
             });
             hasil.value = data;
@@ -39,31 +50,43 @@ watch(q, (nilai) => {
         }
     }, 400);
 });
- 
+
 const daftar = computed(() => hasil.value ?? props.rooms.data);
- 
+
 function nomorBaris(idx) {
     if (hasil.value) return idx + 1;
     return (props.rooms.from ?? 1) + idx;
 }
- 
+
 function hapus(room) {
     if (confirm('Hapus kamar ' + room.kode_kamar + '?')) {
         router.delete(route('rooms.destroy', room.id), { preserveScroll: true });
     }
 }
 </script>
- 
+
 <template>
     <KosLayout judul="Data Kamar">
         <div class="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <input v-model="q" type="search" class="k-input md:max-w-xs" placeholder="Cari kode atau fasilitas..." />
+            <div class="flex gap-2">
+                <select v-model="lantai" class="k-input w-40">
+                    <option value="">Semua lantai</option>
+                    <option value="1">Bawah (A)</option>
+                    <option value="2">Atas (B)</option>
+                </select>
+                <select v-model="status" class="k-input w-36">
+                    <option value="">Semua status</option>
+                    <option value="tersedia">Tersedia</option>
+                    <option value="penuh">Penuh</option>
+                </select>
+            </div>
             <Link :href="route('rooms.create')" class="k-btn">+ Tambah Kamar</Link>
         </div>
- 
+
         <p v-if="memuat" class="mb-2 text-xs text-gray-500">Mencari...</p>
         <p v-else-if="hasil" class="mb-2 text-xs text-gray-500">Hasil pencarian: {{ hasil.length }} kamar (maks. 20).</p>
- 
+
         <div class="k-card overflow-x-auto p-0">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
@@ -100,6 +123,7 @@ function hapus(room) {
                             </span>
                         </td>
                         <td class="k-td space-x-1 whitespace-nowrap">
+                            <Link :href="route('rooms.show', r.id)" class="k-btn k-btn-sm">Detail</Link>
                             <Link :href="route('rooms.edit', r.id)" class="k-btn-light k-btn-sm">Edit</Link>
                             <button class="k-btn-danger k-btn-sm" @click="hapus(r)">Hapus</button>
                         </td>
@@ -110,7 +134,7 @@ function hapus(room) {
                 </tbody>
             </table>
         </div>
- 
+
         <Pagination v-if="!hasil" :links="rooms.links" />
     </KosLayout>
 </template>

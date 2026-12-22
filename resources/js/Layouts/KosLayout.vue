@@ -2,20 +2,42 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
-const props = defineProps({
+defineProps({
     judul: { type: String, default: '' },
     collapsible: { type: Boolean, default: true },
     closable: { type: Boolean, default: true },
 });
 
 const page = usePage();
-const user = computed(() => page.props.auth.user);
+const user = computed(() => page.props.auth?.user);
 const flash = computed(() => page.props.flash ?? {});
-const isAdmin = computed(() => user.value.role === 'admin');
+const isAdmin = computed(() => user.value?.role === 'admin');
 
-const url = computed(() => page.url);
-const dalam = (awalan) => url.value.startsWith(awalan);
+const fotoProfil = computed(() => {
+    const u = user.value;
+    if (!u) return '';
 
+    const raw =
+        u.role === 'penghuni'
+            ? (u.tenant?.foto ?? u.foto_profil)
+            : (u.foto ?? u.avatar_url ?? u.foto_profil ?? u.photo_url);
+
+    if (!raw) return '';
+    if (/^(https?:)?\/\//.test(raw) || raw.startsWith('/')) return raw;
+
+    return `/storage/${String(raw).replace(/^(storage\/|public\/)/, '')}`;
+});
+
+const inisial = computed(() => {
+    const nama = user.value?.name?.trim() || 'K';
+    return nama
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((s) => s[0]?.toUpperCase() ?? '')
+        .join('');
+});
+
+const dalam = (awalan) => page.url.startsWith(awalan);
 const lunasAktif = computed(() => dalam('/bills/lunas'));
 const tagihanAktif = computed(() => dalam('/bills') && !lunasAktif.value);
 
@@ -23,48 +45,40 @@ const isOpen = ref(true);
 const isVisible = ref(true);
 const sidebarBuka = ref(true);
 
-watch(
-    () => page.url,
-    () => {
-        isOpen.value = true;
-        isVisible.value = true;
-    }
-);
-
-function bukaPanel() {
-    isVisible.value = true;
+watch(() => page.url, () => {
     isOpen.value = true;
-}
+    isVisible.value = true;
+});
 
 const menu = computed(() => {
-    const m = [{ label: 'Dashboard', href: route('dashboard'), aktif: dalam('/dashboard') }];
+    const items = [{ label: 'Dashboard', href: route('dashboard'), aktif: dalam('/dashboard') }];
 
     if (isAdmin.value) {
-        m.push({ label: 'Data Kamar', href: route('rooms.index'), aktif: dalam('/rooms') });
-        m.push({ label: 'Data Penghuni', href: route('tenants.index'), aktif: dalam('/tenants') });
+        items.push(
+            { label: 'Data Kamar', href: route('rooms.index'), aktif: dalam('/rooms') },
+            { label: 'Data Penghuni', href: route('tenants.index'), aktif: dalam('/tenants') }
+        );
     }
 
-    m.push({ label: 'Data Tagihan', href: route('bills.index'), aktif: tagihanAktif.value });
+    items.push({ label: 'Data Tagihan', href: route('bills.index'), aktif: tagihanAktif.value });
 
     if (isAdmin.value) {
-        m.push({
-            label: 'Pembayaran Lunas',
-            href: route('bills.lunas-index'),
-            aktif: lunasAktif.value,
-        });
+        items.push(
+            { label: 'Pembayaran Lunas', href: route('bills.lunas-index'), aktif: lunasAktif.value },
+            { label: 'Laporan', href: route('reports.index'), aktif: dalam('/laporan') }
+        );
     }
 
-    m.push({ label: 'Keluhan', href: route('complaints.index'), aktif: dalam('/complaints') });
+    items.push(
+        { label: 'Keluhan', href: route('complaints.index'), aktif: dalam('/complaints') },
+        { label: isAdmin.value ? 'Riwayat' : 'Riwayat Saya', href: route('activities.index'), aktif: dalam('/riwayat') }
+    );
 
-    m.push({ label: isAdmin.value ? 'Riwayat' : 'Riwayat Saya', href: route('activities.index'), aktif: dalam('/riwayat') });
     if (isAdmin.value) {
-        m.push({ label: 'Pengguna Sistem', href: route('users.index'), aktif: dalam('/users') });
+        items.push({ label: 'Pengguna Sistem', href: route('users.index'), aktif: dalam('/users') });
     }
 
-    m.push({ label: 'Profil', href: route('profile.edit'), aktif: dalam('/profile') });
-    m.push({ label: 'Tentang', href: route('about'), aktif: dalam('/tentang') });
-
-    return m;
+    return items;
 });
 </script>
 
@@ -77,14 +91,16 @@ const menu = computed(() => {
             :class="sidebarBuka ? 'w-full opacity-100 md:w-60' : 'w-0 opacity-0 md:w-0'"
         >
             <div class="w-60 max-w-full">
-                <div class="px-4 pt-4">
-                    <img src="/images/KosanKu-logo-latar-gelap.png" alt="KosanKu" class="h-auto w-40" />
-                </div>
-                <div class="px-4 pb-3 text-xs text-teal-200">
-                    {{ user.name }} ({{ isAdmin ? 'Admin' : 'Penghuni' }})
+                <div class="border-b border-teal-700/80 px-4 py-3.5">
+                    <Link :href="route('dashboard')" class="block">
+                        <img src="/images/KosanKu-logo-latar-gelap.png" alt="KosanKu" class="h-auto w-36" />
+                    </Link>
+                    <p class="mt-2 truncate text-xs text-teal-200">
+                        {{ user?.name }} · {{ isAdmin ? 'Admin' : 'Penghuni' }}
+                    </p>
                 </div>
 
-                <nav class="flex flex-wrap gap-1 px-2 pb-3 md:flex-col">
+                <nav class="flex flex-wrap gap-1 px-2 py-3 md:flex-col">
                     <Link
                         v-for="item in menu"
                         :key="item.label"
@@ -116,7 +132,7 @@ const menu = computed(() => {
             </div>
 
             <div class="mb-4 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
+                <div class="flex min-w-0 items-center gap-2">
                     <button
                         type="button"
                         class="rounded border border-gray-300 bg-white px-2.5 py-1 text-base font-semibold text-gray-700 hover:bg-gray-50"
@@ -125,51 +141,34 @@ const menu = computed(() => {
                     >
                         ☰
                     </button>
-                    <h1 v-if="judul" class="text-xl font-bold text-gray-800">{{ judul }}</h1>
+                    <h1 v-if="judul" class="truncate text-xl font-bold text-gray-800">{{ judul }}</h1>
                 </div>
-                <button
-                    v-if="!isVisible"
-                    type="button"
-                    class="k-btn"
-                    @click="bukaPanel"
+
+                <Link
+                    :href="route('profile.edit')"
+                    class="flex shrink-0 items-center gap-2 rounded-full border bg-white py-1 pl-1.5 pr-3 text-xs transition"
+                    :class="dalam('/profile') ? 'border-teal-600 ring-1 ring-teal-600/30' : 'border-gray-200 hover:border-teal-600'"
+                    title="Edit profil & foto"
                 >
-                    + Tampilkan Panel
-                </button>
+                    <img
+                        v-if="fotoProfil"
+                        :src="fotoProfil"
+                        :alt="user?.name"
+                        class="h-7 w-7 rounded-full object-cover"
+                    />
+                    <span
+                        v-else
+                        class="flex h-7 w-7 items-center justify-center rounded-full bg-teal-700 font-semibold text-white"
+                    >
+                        {{ inisial }}
+                    </span>
+                    <span class="hidden max-w-[120px] truncate font-medium text-gray-700 sm:inline">
+                        {{ user?.name }}
+                    </span>
+                </Link>
             </div>
 
-            <div
-                v-if="isVisible"
-                class="rounded border border-gray-200 border-t-[3px] border-t-sky-600 bg-white shadow-sm"
-            >
-                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-                    <span class="text-sm font-medium text-gray-600">{{ judul || 'Panel' }}</span>
-
-                    <div class="flex items-center gap-1 text-gray-500">
-                        <button
-                            v-if="collapsible"
-                            type="button"
-                            class="rounded px-2 py-0.5 text-sm font-semibold hover:bg-gray-100 hover:text-gray-800"
-                            title="Minimize / buka"
-                            @click="isOpen = !isOpen"
-                        >
-                            {{ isOpen ? '−' : '+' }}
-                        </button>
-                        <button
-                            v-if="closable"
-                            type="button"
-                            class="rounded px-2 py-0.5 text-sm font-semibold hover:bg-red-50 hover:text-red-600"
-                            title="Close"
-                            @click="isVisible = false"
-                        >
-                            ×
-                        </button>
-                    </div>
-                </div>
-
-                <div v-show="isOpen" class="p-4">
-                    <slot />
-                </div>
-            </div>
+            <slot />
         </main>
     </div>
 </template>

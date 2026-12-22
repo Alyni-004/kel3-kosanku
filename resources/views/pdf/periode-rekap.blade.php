@@ -19,23 +19,21 @@
 </head>
 <body>
     @php
-        $namaBulan = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
-        $periodeLabel = ($namaBulan[$filters['bulan']] ?? $filters['bulan']) . ' ' . $filters['tahun'];
+        $periodeLabel = \Illuminate\Support\Carbon::parse($filters['dari'])->format('d/m/Y')
+            . ' s.d. ' . \Illuminate\Support\Carbon::parse($filters['sampai'])->format('d/m/Y');
+        $dasarLabel = $filters['dasar'] === 'tanggal_bayar' ? 'berdasarkan tanggal bayar' : 'berdasarkan jatuh tempo';
     @endphp
- 
+
     <div class="kop">
-        <div class="judul">KosanKu — Rekap Tagihan Bulanan</div>
+        <img src="{{ public_path('images/KosanKu-logo-latar-terang.png') }}" alt="KosanKu" style="height: 40px;">
+        <div class="judul">Laporan Tagihan</div>
         <div class="sub">
-            Periode: {{ $periodeLabel }}
+            Periode: {{ $periodeLabel }} ({{ $dasarLabel }})
             | Filter Status: {{ $filters['status'] }}
             @if ($filters['q'] !== '') | Pencarian: "{{ $filters['q'] }}" @endif
         </div>
     </div>
- 
+
     <table class="ringkasan">
         <tr>
             <td><strong>Total Tagihan ({{ $ringkasan['jumlah'] }}):</strong><br>Rp {{ number_format($ringkasan['total_nominal'], 0, ',', '.') }}</td>
@@ -45,7 +43,7 @@
             <td><strong>Tunai / Transfer:</strong><br>Rp {{ number_format($ringkasan['total_tunai'], 0, ',', '.') }} / Rp {{ number_format($ringkasan['total_transfer'], 0, ',', '.') }}</td>
         </tr>
     </table>
- 
+
     <table class="tabel">
         <thead>
             <tr>
@@ -78,7 +76,7 @@
             @endforelse
         </tbody>
     </table>
- 
+
     <div class="ttd">
         Dicetak {{ now()->format('d/m/Y H:i') }}<br><br><br>
         ( Pemilik / Pengelola KosanKu )

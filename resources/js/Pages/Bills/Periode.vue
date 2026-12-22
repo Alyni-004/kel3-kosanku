@@ -4,21 +4,21 @@ import { Link, router } from '@inertiajs/vue3';
 import KosLayout from '@/Layouts/KosLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { rupiah, tanggal } from '@/format';
- 
+
 const props = defineProps({
     bills: Object,
     filters: Object,
 });
- 
+
 const namaBulan = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
- 
+
 const statusFilter = ref(props.filters?.status ?? 'semua');
 const q = ref(props.filters?.q ?? '');
 const sedangMencari = ref(false);
- 
+
 const labelStatus = {
     belum_bayar: 'Belum bayar',
     menunggu_verifikasi: 'Menunggu verifikasi',
@@ -29,22 +29,21 @@ const warnaStatus = {
     menunggu_verifikasi: 'bg-yellow-100 text-yellow-800',
     lunas: 'bg-green-100 text-green-700',
 };
- 
-const rekapParams = computed(() => ({
-    bulan: props.filters?.bulan,
-    tahun: props.filters?.tahun,
-    status: statusFilter.value,
-    q: q.value.trim() || undefined,
-}));
- 
-const hrefRekapPdf = computed(() => route('bills.periode.pdf', rekapParams.value));
-const hrefRekapDownload = computed(() =>
-    route('bills.periode.pdf', { ...rekapParams.value, download: 1 })
-);
- 
+
+// Tombol ke menu Laporan, rentang tanggal terisi awal sampai akhir bulan yang sedang dibuka
+const hrefLaporan = computed(() => {
+    const bln = String(props.filters?.bulan ?? 1).padStart(2, '0');
+    const akhir = new Date(props.filters?.tahun, props.filters?.bulan ?? 1, 0).getDate();
+    return route('reports.index', {
+        dari: `${props.filters?.tahun}-${bln}-01`,
+        sampai: `${props.filters?.tahun}-${bln}-${String(akhir).padStart(2, '0')}`,
+        status: statusFilter.value,
+    });
+});
+
 let searchTimer = null;
 let isFirstRun = true;
- 
+
 function terapkanFilter() {
     sedangMencari.value = true;
     router.get(
@@ -65,7 +64,7 @@ function terapkanFilter() {
         }
     );
 }
- 
+
 watch(q, () => {
     if (isFirstRun) {
         isFirstRun = false;
@@ -77,16 +76,16 @@ watch(q, () => {
         terapkanFilter();
     }, 350);
 });
- 
+
 watch(statusFilter, () => {
     clearTimeout(searchTimer);
     terapkanFilter();
 });
- 
+
 onBeforeUnmount(() => {
     clearTimeout(searchTimer);
 });
- 
+
 function normalisasiWa(noHp) {
     if (!noHp) return null;
     let digits = String(noHp).replace(/\D/g, '');
@@ -97,31 +96,31 @@ function normalisasiWa(noHp) {
     }
     return digits.length >= 10 && digits.length <= 15 ? digits : null;
 }
- 
+
 function linkWaTagihan(b) {
     if (b.status === 'lunas') return null;
- 
+
     const nomor = normalisasiWa(b.tenant?.no_hp);
     if (!nomor) return null;
- 
+
     const nama = b.tenant?.nama ?? 'Penghuni';
     const kamar = b.room?.kode_kamar ?? '-';
     const periode = `${String(b.bulan).padStart(2, '0')}/${b.tahun}`;
     const nominal = rupiah(b.nominal);
     const tempo = tanggal(b.jatuh_tempo);
- 
+
     const kalimatStatus =
         b.status === 'menunggu_verifikasi'
             ? 'Bukti pembayaran Anda sedang kami verifikasi.'
             : `Mohon pembayarannya sebelum jatuh tempo (*${tempo}*).`;
- 
+
     const pesan =
         `Halo ${nama}, pengingat tagihan kos *KosanKu* kamar *${kamar}* ` +
         `periode *${periode}* sebesar *${nominal}*. ${kalimatStatus} Terima kasih.`;
- 
+
     return `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
 }
- 
+
 function lunas(b) {
     const cara = b.bukti_bayar ? 'transfer (bukti sudah diunggah)' : 'tunai';
     const namaPenghuni = b.tenant?.nama ?? '-';
@@ -129,26 +128,26 @@ function lunas(b) {
         router.patch(route('bills.lunas', b.id), {}, { preserveScroll: true });
     }
 }
- 
+
 function tolak(b) {
     const catatan = prompt('Alasan penolakan bukti pembayaran:');
     if (catatan) {
         router.patch(route('bills.tolak', b.id), { catatan_admin: catatan }, { preserveScroll: true });
     }
 }
- 
+
 function hapus(b) {
     const namaPenghuni = b.tenant?.nama ?? '-';
     if (confirm(`Hapus tagihan ${namaPenghuni}?`)) {
         router.delete(route('bills.destroy', b.id), { preserveScroll: true });
     }
 }
- 
+
 function nomorBaris(idx) {
     return (props.bills?.from ?? 1) + idx;
 }
 </script>
- 
+
 <template>
     <KosLayout :judul="`Tagihan Periode ${namaBulan[(filters?.bulan ?? 1) - 1]} ${filters?.tahun ?? ''}`">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -167,18 +166,13 @@ function nomorBaris(idx) {
                 />
                 <span v-if="sedangMencari" class="text-xs text-teal-700">Mencari...</span>
             </div>
- 
+
             <div class="flex flex-wrap gap-2">
-                <a :href="hrefRekapPdf" target="_blank" rel="noopener" class="k-btn-light">
-                    Export PDF
-                </a>
-                <a :href="hrefRekapDownload" class="k-btn-light">
-                    Unduh Rekap
-                </a>
+                <Link :href="hrefLaporan" class="k-btn-light">Laporan</Link>
                 <Link :href="route('bills.index')" class="k-btn-light">← Kembali</Link>
             </div>
         </div>
- 
+
         <div class="k-card overflow-x-auto p-0">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
@@ -271,7 +265,7 @@ function nomorBaris(idx) {
                 </tbody>
             </table>
         </div>
- 
+
         <Pagination :links="bills.links" />
     </KosLayout>
 </template>

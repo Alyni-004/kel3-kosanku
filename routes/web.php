@@ -5,6 +5,7 @@ use App\Http\Controllers\BillController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TenantController;
 use App\Http\Controllers\UserController;
@@ -18,12 +19,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Riwayat: admin semua, penghuni miliknya (dibatasi di controller)
     Route::get('/riwayat', [ActivityController::class, 'index'])->name('activities.index');
 
-    // Foto profil penghuni
-    Route::post('/profile/foto', [ProfileController::class, 'updateFoto'])
-        ->middleware('role:penghuni')->name('profile.foto');
-
-    // Halaman Tentang (admin dan penghuni)
-    Route::inertia('/tentang', 'About')->name('about');
+    // Foto profil (admin & penghuni)
+    Route::post('/profile/foto', [ProfileController::class, 'updateFoto'])->name('profile.foto');
+    
 
     // Profil bawaan Breeze
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -45,6 +43,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('bills/create', [BillController::class, 'create'])->name('bills.create');
         Route::post('bills/generate', [BillController::class, 'generate'])->name('bills.generate');
         Route::get('bills/periode', [BillController::class, 'periode'])->name('bills.periode');
+
+        // Menu Laporan
+        Route::get('laporan', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('laporan/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+        Route::get('laporan/excel', [ReportController::class, 'excel'])->name('reports.excel');
         Route::get('bills/lunas', [BillController::class, 'lunasIndex'])->name('bills.lunas-index');
         Route::patch('bills/{bill}/lunas', [BillController::class, 'tandaiLunas'])->name('bills.lunas');
         Route::patch('bills/{bill}/tolak', [BillController::class, 'tolak'])->name('bills.tolak');
@@ -59,7 +62,6 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // ===== ADMIN dan PENGHUNI (data dibatasi di controller) =====
     Route::get('bills', [BillController::class, 'index'])->name('bills.index');
-    Route::get('bills/periode/pdf', [BillController::class, 'periodePdf'])->name('bills.periode.pdf');
     Route::get('bills/{bill}/pdf', [BillController::class, 'pdf'])->name('bills.pdf');
     Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
 

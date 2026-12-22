@@ -17,10 +17,10 @@
 </head>
 <body>
     <div class="kop">
-        <div class="judul">KosanKu</div>
+        <img src="{{ public_path('images/KosanKu-logo-latar-terang.png') }}" alt="KosanKu" style="height: 48px;">
         <div>Bukti Pembayaran / Tagihan Kos (#{{ $bill->id }})</div>
     </div>
- 
+
     <table class="meta">
         <tr>
             <td><strong>Penghuni:</strong> {{ $bill->tenant->nama ?? '-' }} ({{ $bill->tenant->kode_penghuni ?? '-' }})</td>
@@ -35,7 +35,7 @@
             <td><strong>Tanggal Bayar:</strong> {{ $bill->tanggal_bayar ? \Illuminate\Support\Carbon::parse($bill->tanggal_bayar)->format('d/m/Y') : '-' }}</td>
         </tr>
     </table>
- 
+
     <table class="tabel">
         <thead>
             <tr>
@@ -54,7 +54,7 @@
             </tr>
         </tbody>
     </table>
- 
+
     <div class="ttd">
         Dicetak {{ now()->format('d/m/Y H:i') }}<br><br><br>
         ( Pengelola KosanKu )
