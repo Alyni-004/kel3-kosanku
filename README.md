@@ -37,6 +37,7 @@ npm install
 3. Generate key, migrasi, dan seeding data awal:
 php artisan key:generate
 php artisan migrate --seed
+php artisan storage:link
 
 4. Jalankan server aplikasi & aset frontend:
 php artisan serve
