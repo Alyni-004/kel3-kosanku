@@ -1,3 +1,54 @@
+# KosanKu
+
+Aplikasi web Sistem Informasi Manajemen Rumah Kos berbasis **Laravel**, **Vue.js (Inertia.js)**, dan **MySQL**.
+
+## Anggota Kelompok 3
+- Alyni (2430407004) — Koordinator
+- Aqbil Razq Amri (2430407007)
+- Muhammad Hafizul Ikhsan (2430407026)
+
+## Teknologi & Versi Utama
+- PHP: `^8.2` (diuji pada runtime lokal 8.3.x)
+- Laravel: `^12.0`
+- Inertia.js (`inertiajs/inertia-laravel`): `^2.0`
+- Vue.js: `3.5.x`
+- Tailwind CSS: `3.4.x`
+- Vite: `6.x`
+- MySQL: `8.x`
+- `barryvdh/laravel-dompdf`: `^3.1`
+- `maatwebsite/excel`: `^4.0`
+- `laravel/breeze` (dev): `^2.4`
+
+## Cara Menjalankan (Lokal)
+1. Clone repository ke folder baru:
+   git clone [https://github.com/Alyni-004/kel3-kosanku.git](https://github.com/Alyni-004/kel3-kosanku.git)
+   cd kel3-kosanku
+
+
+
+1. Salin konfigurasi lingkungan:
+cp .env.example .env
+Sesuaikan kredensial database MySQL (DB_DATABASE, DB_USERNAME, DB_PASSWORD) di .env.
+
+2. Install dependensi backend & frontend:
+composer install
+npm install
+
+3. Generate key, migrasi, dan seeding data awal:
+php artisan key:generate
+php artisan migrate --seed
+
+4. Jalankan server aplikasi & aset frontend:
+php artisan serve
+npm run dev
+(Atau npm run build untuk pengujian build produksi.)
+
+Akun Uji
+Admin: admin@gmail.com / admin123
+Penghuni: gunakan salah satu akun penghuni aktif hasil seeder (misalnya aini@gmail.com / password123.  cek kredensial di seeder/database lokal).
+
+
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
